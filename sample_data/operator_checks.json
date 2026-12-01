@@ -1,0 +1,10 @@
+{
+  "accept": {
+    "dispatch_from": "north"
+  },
+  "deny": {
+    "dispatch_from": "west"
+  },
+  "reason": "NO_APPROVED_DETOUR",
+  "evidence": "detour_hops"
+}

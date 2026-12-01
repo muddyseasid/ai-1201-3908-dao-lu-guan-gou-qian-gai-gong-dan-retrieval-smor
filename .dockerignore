@@ -1,0 +1,5 @@
+.git
+state
+**/__pycache__
+.pytest_cache
+.env

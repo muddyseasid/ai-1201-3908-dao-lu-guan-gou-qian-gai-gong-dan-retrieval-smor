@@ -1,0 +1,7 @@
+{
+  "expected_epoch": 2,
+  "key": "backup",
+  "revision": 1,
+  "blocked": true,
+  "reason": "等待交接确认"
+}

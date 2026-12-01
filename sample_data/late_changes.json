@@ -1,0 +1,69 @@
+{
+  "expected_epoch": 1,
+  "operator": "evening-desk",
+  "records": [
+    {
+      "key": "first",
+      "revision": 2,
+      "title": "东街管沟通信待迁改",
+      "body": "东街管沟通信待迁改。开沟许可要同时引用最新井盖校验和现场封街公告。",
+      "region": "central",
+      "group": "telecom",
+      "roles": [],
+      "tags": [
+        "东街管沟",
+        "迁改"
+      ],
+      "facets": {
+        "route": "board/near",
+        "class": "迁改"
+      },
+      "starts": 11000,
+      "ends": 14700,
+      "attributes": {
+        "load": [
+          {
+            "source": "field",
+            "at": 16000,
+            "seconds": 1
+          },
+          {
+            "source": "desk",
+            "at": 12700,
+            "seconds": 92
+          }
+        ],
+        "clearance": "release-main",
+        "work_node": "canal",
+        "issuer_checks": [
+          "barrier",
+          "pipe"
+        ],
+        "inspection_cards": [
+          {
+            "name": "barrier",
+            "issued": 11950,
+            "accepted": true
+          },
+          {
+            "name": "pipe",
+            "issued": 11950,
+            "accepted": true
+          }
+        ]
+      }
+    },
+    {
+      "key": "delayed-error",
+      "title": "东街管沟通信待迁改",
+      "starts": 15001,
+      "ends": 15000
+    }
+  ],
+  "remove": [
+    {
+      "key": "unrelated",
+      "revision": 2
+    }
+  ]
+}

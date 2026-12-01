@@ -1,0 +1,226 @@
+{
+  "expected_epoch": 0,
+  "operator": "duty-desk",
+  "records": [
+    {
+      "key": "first",
+      "revision": 1,
+      "title": "东街管沟通信待迁改",
+      "body": "东街管沟通信待迁改。开沟许可要同时引用最新井盖校验和现场封街公告。",
+      "region": "central",
+      "group": "telecom",
+      "roles": [],
+      "tags": [
+        "东街管沟",
+        "迁改"
+      ],
+      "facets": {
+        "route": "board/near",
+        "class": "迁改"
+      },
+      "starts": 11000,
+      "ends": 14700,
+      "attributes": {
+        "load": [
+          {
+            "source": "dispatcher",
+            "at": 11980,
+            "seconds": 36
+          },
+          {
+            "source": "counter",
+            "at": 11990,
+            "seconds": 42
+          },
+          {
+            "source": "field",
+            "at": 11993,
+            "seconds": 47
+          }
+        ],
+        "clearance": "release-main",
+        "work_node": "canal",
+        "issuer_checks": [
+          "barrier",
+          "pipe"
+        ],
+        "inspection_cards": [
+          {
+            "name": "barrier",
+            "issued": 11950,
+            "accepted": true
+          },
+          {
+            "name": "pipe",
+            "issued": 11950,
+            "accepted": true
+          }
+        ]
+      }
+    },
+    {
+      "key": "private",
+      "revision": 1,
+      "title": "东街管沟移交施工窗口",
+      "body": "东街管沟移交施工窗口。开沟许可要同时引用最新井盖校验和现场封街公告。\n内部协调记录待复核。",
+      "region": "central",
+      "group": "telecom",
+      "roles": [
+        "internal"
+      ],
+      "tags": [
+        "东街管沟",
+        "迁改"
+      ],
+      "facets": {
+        "route": "board/near",
+        "class": "迁改"
+      },
+      "starts": 11060,
+      "ends": 15200,
+      "attributes": {
+        "load": [
+          {
+            "source": "dispatcher",
+            "at": 11980,
+            "seconds": 51
+          },
+          {
+            "source": "counter",
+            "at": 11990,
+            "seconds": 60
+          },
+          {
+            "source": "field",
+            "at": 11993,
+            "seconds": 55
+          }
+        ],
+        "clearance": "release-staff"
+      }
+    },
+    {
+      "key": "backup",
+      "revision": 1,
+      "title": "东街管沟套管换线复测",
+      "body": "东街管沟套管换线复测。开沟许可要同时引用最新井盖校验和现场封街公告。\n备选项应由当班人员确认，接受现场更改。",
+      "region": "central",
+      "group": "electric",
+      "roles": [],
+      "tags": [
+        "东街管沟",
+        "迁改"
+      ],
+      "facets": {
+        "route": "board/near",
+        "class": "迁改"
+      },
+      "starts": 11120,
+      "ends": 15700,
+      "attributes": {
+        "load": [
+          {
+            "source": "dispatcher",
+            "at": 11980,
+            "seconds": 66
+          },
+          {
+            "source": "counter",
+            "at": 11990,
+            "seconds": 78
+          },
+          {
+            "source": "field",
+            "at": 11993,
+            "seconds": 63
+          }
+        ],
+        "clearance": "release-main"
+      }
+    },
+    {
+      "key": "unrelated",
+      "revision": 1,
+      "title": "环路架空灯杆整修",
+      "body": "环路架空灯杆整修。请携带当班签收记录。",
+      "region": "central",
+      "group": "workshop",
+      "roles": [],
+      "tags": [
+        "环路架空灯杆整修",
+        "迁改"
+      ],
+      "facets": {
+        "route": "transfer",
+        "class": "迁改"
+      },
+      "starts": 11180,
+      "ends": 16200,
+      "attributes": {
+        "load": [
+          {
+            "source": "dispatcher",
+            "at": 11980,
+            "seconds": 81
+          },
+          {
+            "source": "counter",
+            "at": 11990,
+            "seconds": 96
+          },
+          {
+            "source": "field",
+            "at": 11993,
+            "seconds": 71
+          }
+        ]
+      }
+    }
+  ],
+  "policy": {
+    "aliases": {
+      "东巷老井": "东街管沟"
+    },
+    "selection": {
+      "weights": {
+        "telecom": 3,
+        "electric": 2
+      },
+      "max_per_group": 3
+    },
+    "guard": {
+      "lead": 60,
+      "clearances": {
+        "release-main": {
+          "revision": 1,
+          "release_at": 11700
+        },
+        "release-staff": {
+          "revision": 1,
+          "release_at": 11700,
+          "roles": [
+            "internal"
+          ]
+        }
+      }
+    },
+    "signal": {},
+    "operation": {
+      "district_graph": {
+        "north": [
+          "lane-c",
+          "south"
+        ],
+        "south": [
+          "canal"
+        ],
+        "lane-c": [
+          "canal"
+        ]
+      },
+      "closed_locations": [
+        "lane-c"
+      ]
+    }
+  }
+}
