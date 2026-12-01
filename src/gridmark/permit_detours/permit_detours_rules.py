@@ -11,6 +11,15 @@ class District:
     crossings: frozenset
     crew_depth: int
     validity: int
+    propagation_authority: int
+
+
+@dataclass(frozen=True, order=True)
+class Notice:
+    # Ranking tuple drives "highest authority, then latest confirmation" resolution.
+    order: tuple
+    location: str
+    closed: bool
 
 
 def settings(config):
@@ -18,7 +27,8 @@ def settings(config):
     directed = {identifier(node,'node'):strings(following,'adjacent locations') for node,following in paths.items()}
     stops = frozenset(strings(config.get('closed_locations',[]),'fixed closures'))
     return District(directed,stops,integer(config.get('detour_hops',6),'walk distance',0,22),
-                    integer(config.get('inspection_validity',3600),'inspection validity',30,86400))
+                    integer(config.get('inspection_validity',3600),'inspection validity',30,86400),
+                    integer(config.get('propagation_authority',2),'propagation authority',1,25))
 
 
 def travel(graph, origin, excluded, deadline):
@@ -52,21 +62,71 @@ def usable_inspection(attrs, at, max_age):
     return {name for name,winner in choices.items() if winner[2]}
 
 
-def derive_closed_intersections(notices, when):
-    hidden = {}
-    for raw in sequence(notices,'road restrictions',45):
-        memo = mapping(raw,'closure announcement')
-        point = identifier(memo.get('location'),'junction')
-        at = integer(memo.get('confirmed_at'),'announcement time')
-        start = integer(memo.get('closes'),'road closure')
-        end = integer(memo.get('clears'),'road reopening')
-        if end<=start:
-            raise ContractError('INVERTED_TRAFFIC_NOTICE')
-        if at>when or when>=end or when<start:
+def _notice(raw, when):
+    """Validate and time-filter one announcement. Returns None when not active at `when`.
+
+    Malformed rows raise ContractError so a permit's own bad data is still rejected
+    loudly by the per-candidate assessment; district aggregation swallows that error
+    instead of letting one poisoned work order drop every dispatch.
+    """
+    memo = mapping(raw,'closure announcement')
+    point = identifier(memo.get('location'),'junction')
+    at = integer(memo.get('confirmed_at'),'announcement time')
+    start = integer(memo.get('closes'),'road closure')
+    end = integer(memo.get('clears'),'road reopening')
+    authority = integer(memo.get('authority',1),'closure authority',1,25)
+    if end<=start:
+        raise ContractError('INVERTED_TRAFFIC_NOTICE')
+    if at>when or when>=end or when<start:
+        return None
+    return Notice((authority,at),point,memo.get('closed') is not False)
+
+
+def _winners(notices):
+    """Keep only the strongest observation per junction (authority, then confirmation)."""
+    chosen = {}
+    for notice in notices:
+        if notice is None:
             continue
-        entry = (at,memo.get('closed') is not False)
-        hidden[point] = max(hidden.get(point,(-1,False)),entry)
-    return frozenset(place for place,info in hidden.items() if info[1])
+        incumbent = chosen.get(notice.location)
+        if incumbent is None or notice.order > incumbent.order:
+            chosen[notice.location] = notice
+    return chosen
+
+
+def derive_closed_intersections(notices, when):
+    """Closures a work order enforces on its own crew.
+
+    Every active announcement still binds the issuing permit, so a crew can never
+    route through its own low-authority temporary closure.
+    """
+    winners = _winners([_notice(raw,when) for raw in sequence(notices,'road restrictions',45)])
+    return frozenset(point for point,notice in winners.items() if notice.closed)
+
+
+def district_closures(rows, request, limits):
+    """Broadcast authoritative, active closures across every crew in the district.
+
+    Only announcements reaching the authority threshold propagate, which keeps a
+    weak provisional closure from flagging the whole district as impassable. A later
+    high-authority reopening wins at its junction and restores traffic. Rows have
+    already passed region/role visibility filtering, so stopped or hidden work orders
+    never leak their announcements to external crews.
+    """
+    shared = []
+    for row in rows.values():
+        if row.get('region') not in ('all', request.region):
+            continue
+        permit = mapping(row.get('attributes', {}), 'attributes')
+        for raw in sequence(permit.get('closures', []), 'road restrictions', 45):
+            try:
+                notice = _notice(raw, request.at)
+            except ContractError:
+                continue
+            if notice is not None and notice.order[0] >= limits.propagation_authority:
+                shared.append(notice)
+    winners = _winners(shared)
+    return frozenset(point for point,notice in winners.items() if notice.closed)
 
 
 def undertake(permit, request):
@@ -79,9 +139,10 @@ def undertake(permit, request):
     return not local or work_zone in (local,'all')
 
 
-def handoff_evidence(distance, closures, directions, row):
+def handoff_evidence(distance, closures, directions, row, propagated=frozenset(), local=frozenset()):
     return {'detour_hops':distance,'verified_issuers':len(directions),
-            'closure_count':len(closures),'work_order_revision':row['revision']}
+            'closure_count':len(closures),'propagated_closures':len(propagated),
+            'local_closures':len(local),'work_order_revision':row['revision']}
 
 
 def shift_code(row, request):
@@ -99,7 +160,7 @@ def shift_code(row, request):
     return seal.get('desk'),can_enter
 
 
-def check(row, request, limits, route):
+def check(row, request, limits, route, district=frozenset()):
     permit = row['attributes']
     if not undertake(permit,request):
         return ItemAssessment.refuse('CONTRACTOR_CLEARANCE_REQUIRED')
@@ -115,11 +176,14 @@ def check(row, request, limits, route):
     target = permit.get('work_node')
     if not target:
         return ItemAssessment.refuse('WORK_NODE_UNMAPPED')
-    blocked = limits.crossings | set(strings(permit.get('closed_nodes',[]),'street restrictions'))
-    visited_closures = derive_closed_intersections(permit.get('closures',[]),request.at)
-    avoid = blocked | visited_closures
+    fixed = limits.crossings | set(strings(permit.get('closed_nodes',[]),'street restrictions'))
+    local = derive_closed_intersections(permit.get('closures',[]),request.at)
+    # Own announcements always bind this crew; authoritative peers arrive via district.
+    avoid = fixed | local | district
     paths = travel(limits.connections,wanted,avoid,limits.crew_depth)
     if target not in paths:
         return ItemAssessment.refuse('NO_APPROVED_DETOUR')
     length = paths[target]
-    return ItemAssessment(1.12-.38*length/max(1,limits.crew_depth),handoff_evidence(length,avoid,permitted,row))
+    evidence = handoff_evidence(length,avoid,permitted,row,
+                                propagated=district-(fixed|local),local=local)
+    return ItemAssessment(1.12-.38*length/max(1,limits.crew_depth),evidence)

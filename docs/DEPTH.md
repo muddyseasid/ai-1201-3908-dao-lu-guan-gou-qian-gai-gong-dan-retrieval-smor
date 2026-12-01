@@ -13,7 +13,7 @@
 | M4 work_clearance | 匹配现场或公开发放许可的版本与角色，并计算最迟可领时间 | `POST /find-duct` | `src/gridmark/work_clearance/contracts.py` `src/gridmark/work_clearance/clearance.py` `src/gridmark/work_clearance/service.py` | `tests/test_work_clearance.py` |
 | M5 shift_queue | 按组权重使用最大余数法分配位置，可在类别稀缺时回收容量 | `POST /find-duct` | `src/gridmark/shift_queue/contracts.py` `src/gridmark/shift_queue/quota.py` `src/gridmark/shift_queue/service.py` | `tests/test_shift_queue.py` |
 | M6 handoff_register | 记录决定与后续结果，按窗口查阅去重后的观测 | `GET /activity` | `src/gridmark/handoff_register/contracts.py` `src/gridmark/handoff_register/events.py` `src/gridmark/handoff_register/service.py` | `tests/test_handoff_register.py` |
-| M7 permit_detours | 核对有效验签，搜索避开封路的最短到场路径 | `POST /find-duct` | `src/gridmark/permit_detours/contracts.py` `src/gridmark/permit_detours/permit_detours_rules.py` | `tests/test_permit_detours.py` |
+| M7 permit_detours | 核对有效验签，搜索避开封路的最短到场路径；达权威门槛的临封向同区传播，高权威解封恢复通行 | `POST /find-duct` | `src/gridmark/permit_detours/contracts.py` `src/gridmark/permit_detours/permit_detours_rules.py` `src/gridmark/permit_detours/service.py` | `tests/test_permit_detours.py` `tests/test_closure_propagation.py` |
 
 ## 边界回归
 
@@ -26,5 +26,8 @@
 | TRAP-43 | 空查询无候选也有确定结果 | `src/gridmark/manhole_postings/service.py` | `tests/test_manhole_postings.py::TestRetrieval::test_empty_request_distinct_from_dirty_row` |
 | TRAP-53 | 加入其他候选不改变已存在候选的信号 | `src/gridmark/crew_load/service.py` | `tests/test_crew_load.py::TestSignal::test_candidate_invariance_in_mixed_batch` `tests/test_manhole_postings.py::TestRetrieval::test_delta_matches_full_snapshot` |
 | TRAP-54 | 修改字典后下游不复用上一份索引 | `src/gridmark/manhole_postings/service.py` | `tests/test_manhole_postings.py::TestRetrieval::test_upstream_dictionary_replacement` |
+| TRAP-61 | 低权威临封外溢把整片区误判无路，或高权威封路只拦本队致跨队撞封 | `src/gridmark/permit_detours/permit_detours_rules.py` | `tests/test_closure_propagation.py::TestPropagation::test_low_authority_peer_closure_does_not_propagate` `tests/test_closure_propagation.py::TestPropagation::test_authoritative_peer_closure_blocks_detour` |
+| TRAP-62 | 高权威解封未压过旧封路，通行无法恢复 | `src/gridmark/permit_detours/permit_detours_rules.py` | `tests/test_closure_propagation.py::TestPropagation::test_high_authority_reopening_restores_traffic` |
+| TRAP-63 | 停办或不可见工单的封路向外部外泄 | `src/gridmark/flow.py` `src/gridmark/permit_detours/permit_detours_rules.py` | `tests/test_closure_propagation.py::TestPropagation::test_invisible_work_order_never_broadcasts` `tests/test_closure_propagation.py::TestPropagation::test_other_region_closure_does_not_leak` |
 
 发布安装同一个版本的索引、信号、限制与排序策略。服务以一次读取获得内容和实时限制，每张回执记录使用的版本与激活代际。

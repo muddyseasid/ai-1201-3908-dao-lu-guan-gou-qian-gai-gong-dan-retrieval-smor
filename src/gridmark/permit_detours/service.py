@@ -3,7 +3,7 @@ from dataclasses import replace
 import math
 
 from ..model import ContractError, mapping
-from .permit_detours_rules import check, settings
+from .permit_detours_rules import check, district_closures, settings
 
 
 def validate(body):
@@ -12,10 +12,12 @@ def validate(body):
 
 def assess(snapshot, request, entries, route):
     limits = validate(snapshot.policy)
+    # Visible, in-region work orders only: hidden/stopped orders never reach this set.
+    broadcast = district_closures(snapshot.rows, request, limits)
     accepted, reasons = [], Counter()
     for prior in entries:
         try:
-            verdict = check(prior.row, request, limits, route)
+            verdict = check(prior.row, request, limits, route, broadcast)
         except ContractError:
             reasons['INVALID_OPERATION_FIELDS'] += 1
             continue
